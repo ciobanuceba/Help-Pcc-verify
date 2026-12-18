@@ -18,17 +18,17 @@
 </style>
 </head>
 <body>
-<header class="top"><a class="brand" href="index.html">StageDoc <span>Viewer</span></a><span class="tag">FICTIONAL PROP ONLY</span></header>
+
 <main class="viewer-wrap">
 <div class="prop-warning">DRAMA PROP — NOT OFFICIAL — NOT A REAL GOVERNMENT RECORD<br>NOT VALID FOR IDENTITY, IMMIGRATION, EMPLOYMENT OR LEGAL USE</div>
-<h1 id="heading">Fictional document preview</h1>
+
 <div id="status" class="status">Loading the uploaded fictional document…</div>
 <div id="pdf-pages" class="pdf-pages"></div>
 <img id="prop-image" class="prop-image" alt="Uploaded fictional drama prop image" hidden>
 
-<p class="tiny-note">This website is an independent film/drama prop demonstration. It is not connected to any government authority or verification database.</p>
+
 </main>
-<footer>StageDoc · Drama prop demonstration only</footer>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 (async function(){
@@ -38,8 +38,7 @@
  const status=document.getElementById('status');
  const pages=document.getElementById('pdf-pages');
  const image=document.getElementById('prop-image');
- document.getElementById('heading').textContent=title;
- document.title='StageDoc | '+title;
+ document.title='Fictional drama prop preview';
  if(location.hostname==='help-pcc-verify.onrender.com'){
    location.replace('https://help-pcc-verify-app.onrender.com/verify.html?record='+record);
    return;
