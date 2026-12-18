@@ -1,96 +1,106 @@
 const express = require('express');
 const path = require('path');
-
 const app = express();
+
 app.use(express.json({ limit: '22mb' }));
 app.use(express.static(__dirname));
 
 const OWNER = 'ciobanuceba';
 const REPO = 'Help-Pcc-verify';
 const BRANCH = 'main';
-const FILES = {
+const PDF_PATHS = {
   police: 'uploads/police-clearance.pdf',
   apostille: 'uploads/apostille.pdf'
 };
 
-function authorized(req) {
+function getBasicCredentials(req) {
   const header = req.headers.authorization || '';
-  if (!header.startsWith('Basic ')) return false;
-  let decoded = '';
-  try { decoded = Buffer.from(header.slice(6), 'base64').toString('utf8'); } catch {}
-  const split = decoded.indexOf(':');
-  if (split < 0) return false;
-  const id = decoded.slice(0, split);
-  const password = decoded.slice(split + 1);
-  return id === process.env.ADMIN_ID && password === process.env.ADMIN_PASSWORD;
+  if (!header.startsWith('Basic ')) return null;
+  try {
+    const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
+    const colon = decoded.indexOf(':');
+    if (colon < 0) return null;
+    return [decoded.slice(0, colon), decoded.slice(colon + 1)];
+  } catch { return null; }
 }
-function adminOnly(req, res, next) {
-  if (!process.env.ADMIN_ID || !process.env.ADMIN_PASSWORD || !authorized(req)) {
+function requireAdmin(req, res, next) {
+  const pair = getBasicCredentials(req);
+  if (!pair || pair[0] !== process.env.ADMIN_ID || pair[1] !== process.env.ADMIN_PASSWORD) {
     res.set('WWW-Authenticate', 'Basic realm="StageDoc Admin"');
-    return res.status(401).json({ error: 'Admin login required' });
+    return res.status(401).send('Admin login required');
   }
   next();
 }
 function githubHeaders() {
-  if (!process.env.GITHUB_TOKEN) throw new Error('GITHUB_TOKEN is not configured');
+  if (!process.env.GITHUB_TOKEN) throw new Error('GITHUB_TOKEN missing');
   return {
     Authorization: 'Bearer ' + process.env.GITHUB_TOKEN,
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28'
   };
 }
-async function getGithubFile(filePath) {
+async function readGithubPdf(filePath) {
   const url = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${filePath}?ref=${BRANCH}`;
   const response = await fetch(url, { headers: githubHeaders() });
   if (response.status === 404) return null;
-  if (!response.ok) throw new Error('GitHub read failed: ' + response.status);
-  return response.json();
+  if (!response.ok) throw new Error('GitHub API returned ' + response.status);
+  const data = await response.json();
+  if (!data.content) throw new Error('GitHub did not return file content');
+  return Buffer.from(data.content.replace(/\n/g, ''), 'base64');
 }
 app.get('/api/pdf/:record', async (req, res) => {
-  const filePath = FILES[req.params.record];
-  if (!filePath) return res.status(404).send('Unknown drama-prop record');
+  const filePath = PDF_PATHS[req.params.record];
+  if (!filePath) return res.status(404).send('Unknown drama-prop PDF.');
   try {
-    const file = await getGithubFile(filePath);
-    if (!file || !file.content) return res.status(404).send('No PDF uploaded yet for this drama prop.');
-    const buffer = Buffer.from(file.content.replace(/\n/g, ''), 'base64');
-    res.set('Content-Type', 'application/pdf');
-    res.set('Content-Disposition', 'inline; filename="' + path.basename(filePath) + '"');
-    res.set('Cache-Control', 'no-store');
-    res.send(buffer);
+    const pdf = await readGithubPdf(filePath);
+    if (!pdf) return res.status(404).send('No PDF uploaded yet for this drama prop.');
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': 'inline; filename="' + path.basename(filePath) + '"',
+      'Cache-Control': 'no-store'
+    });
+    res.send(pdf);
   } catch (error) {
-    res.status(502).send('Unable to load the PDF from GitHub.');
+    console.error(error.message);
+    res.status(502).send('PDF is temporarily unavailable. Please try again later.');
   }
 });
-app.post('/api/upload/:record', adminOnly, async (req, res) => {
-  const filePath = FILES[req.params.record];
-  if (!filePath) return res.status(404).json({ error: 'Unknown upload category' });
+app.post('/api/upload/:record', requireAdmin, async (req, res) => {
+  const filePath = PDF_PATHS[req.params.record];
+  if (!filePath) return res.status(404).json({ error: 'Unknown upload type.' });
   const encoded = req.body && req.body.fileBase64;
   if (typeof encoded !== 'string' || !encoded.startsWith('JVBERi0')) {
-    return res.status(400).json({ error: 'Please select a valid PDF file.' });
+    return res.status(400).json({ error: 'Please choose a valid PDF file.' });
   }
   if (encoded.length > 21 * 1024 * 1024) {
-    return res.status(413).json({ error: 'PDF is too large. Maximum upload size is about 15 MB.' });
+    return res.status(413).json({ error: 'PDF must be 15 MB or smaller.' });
   }
   try {
-    const existing = await getGithubFile(filePath);
+    const headers = githubHeaders();
+    const apiUrl = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${filePath}`;
+    const current = await fetch(apiUrl + '?ref=' + BRANCH, { headers });
+    let sha;
+    if (current.ok) sha = (await current.json()).sha;
+    else if (current.status !== 404) throw new Error('Could not check existing PDF');
     const payload = {
       message: 'Upload ' + req.params.record + ' drama prop PDF',
       content: encoded,
       branch: BRANCH
     };
-    if (existing && existing.sha) payload.sha = existing.sha;
-    const response = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${filePath}`, {
+    if (sha) payload.sha = sha;
+    const saved = await fetch(apiUrl, {
       method: 'PUT',
-      headers: { ...githubHeaders(), 'Content-Type': 'application/json' },
+      headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.message || 'GitHub upload failed');
-    res.json({ ok: true, message: 'PDF uploaded and saved to GitHub.' });
+    const result = await saved.json();
+    if (!saved.ok) throw new Error(result.message || 'GitHub upload failed');
+    res.json({ ok: true, message: 'PDF saved to GitHub.' });
   } catch (error) {
-    res.status(502).json({ error: 'Upload failed. Check the GitHub token permissions and try again.' });
+    console.error(error.message);
+    res.status(502).json({ error: 'GitHub upload failed. Check the repository token permissions.' });
   }
 });
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
 const port = process.env.PORT || 10000;
-app.listen(port, '0.0.0.0', () => console.log('StageDoc app listening on ' + port));
+app.listen(port, '0.0.0.0', () => console.log('StageDoc service running on ' + port));
