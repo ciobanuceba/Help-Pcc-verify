@@ -75,6 +75,48 @@ app.get('/api/pdf/:record', async (req, res) => {
     res.status(502).send('PDF is temporarily unavailable. Please try again later.');
   }
 });
+app.get('/api/status/:record', requireAdmin, async (req, res) => {
+  const filePath = PDF_PATHS[req.params.record];
+  if (!filePath) return res.status(404).json({ error: 'Unknown PDF type.' });
+  try {
+    const url = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${filePath}?ref=${BRANCH}`;
+    const response = await fetch(url, { headers: githubHeaders() });
+    if (response.status === 404) return res.json({ exists: false });
+    if (!response.ok) throw new Error('GitHub status request returned ' + response.status);
+    const data = await response.json();
+    res.json({ exists: true, name: data.name, size: data.size });
+  } catch (error) {
+    console.error(error.message);
+    res.status(502).json({ error: 'Could not check PDF status.' });
+  }
+});
+app.delete('/api/pdf/:record', requireAdmin, async (req, res) => {
+  const filePath = PDF_PATHS[req.params.record];
+  if (!filePath) return res.status(404).json({ error: 'Unknown PDF type.' });
+  try {
+    const headers = githubHeaders();
+    const apiUrl = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${filePath}`;
+    const current = await fetch(apiUrl + '?ref=' + BRANCH, { headers });
+    if (current.status === 404) return res.json({ ok: true, message: 'No PDF is currently stored.' });
+    if (!current.ok) throw new Error('Could not find current PDF');
+    const file = await current.json();
+    const removed = await fetch(apiUrl, {
+      method: 'DELETE',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: 'Delete ' + req.params.record + ' drama prop PDF',
+        sha: file.sha,
+        branch: BRANCH
+      })
+    });
+    const result = await removed.json();
+    if (!removed.ok) throw new Error(result.message || 'GitHub delete failed');
+    res.json({ ok: true, message: 'PDF deleted from the current repository branch.' });
+  } catch (error) {
+    console.error(error.message);
+    res.status(502).json({ error: 'GitHub could not delete the PDF. Check token permissions.' });
+  }
+});
 app.post('/api/upload/:record', requireAdmin, async (req, res) => {
   const filePath = PDF_PATHS[req.params.record];
   if (!filePath) return res.status(404).json({ error: 'Unknown upload type.' });
