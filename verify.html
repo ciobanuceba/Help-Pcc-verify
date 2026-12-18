@@ -1,66 +1,45 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StageDoc | Drama Prop Viewer</title><link rel="stylesheet" href="style.css">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StageDoc | Drama Prop Viewer</title><link rel="stylesheet" href="style.css">
 <style>
-.viewer-wrap{max-width:900px;margin:24px auto;padding:0 16px}
-.prop-warning{background:#fff0c9;border:2px solid #b7791f;color:#653d08;padding:16px;border-radius:8px;font-weight:800;text-align:center;margin-bottom:16px}
-.status{padding:24px;background:#fff;border-radius:8px;text-align:center;color:#24364b;margin:14px 0}
-.pdf-pages{display:flex;flex-direction:column;align-items:center;gap:14px}
-.pdf-page{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 5px #0002;border-radius:3px}
-.tiny-note{text-align:center;font-size:12px;color:#4b5563;margin:14px 0}
-</style>
-</head>
-<body>
+.viewer-wrap{max-width:900px;margin:24px auto;padding:0 16px}.prop-warning{background:#fff0c9;border:2px solid #b7791f;color:#653d08;padding:16px;border-radius:8px;font-weight:800;text-align:center;margin-bottom:16px}.status{padding:24px;background:#fff;border-radius:8px;text-align:center;color:#24364b;margin:14px 0}.pdf-pages{display:flex;flex-direction:column;align-items:center;gap:14px}.pdf-page{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 5px #0002;border-radius:3px}.prop-image{display:block;max-width:100%;height:auto;margin:0 auto;background:white;border-radius:5px;box-shadow:0 1px 5px #0002}.tiny-note{text-align:center;font-size:12px;color:#4b5563;margin:14px 0}
+</style></head><body>
 <header class="top"><a class="brand" href="index.html">StageDoc <span>Viewer</span></a><span class="tag">FICTIONAL PROP ONLY</span></header>
 <main class="viewer-wrap">
 <div class="prop-warning">DRAMA PROP — NOT OFFICIAL — NOT A REAL GOVERNMENT RECORD<br>NOT VALID FOR IDENTITY, IMMIGRATION, EMPLOYMENT OR LEGAL USE</div>
 <h1 id="heading">Fictional document preview</h1>
-<div id="status" class="status">Loading uploaded drama-prop PDF…</div>
+<div id="status" class="status">Loading uploaded drama-prop file…</div>
+<img id="prop-image" class="prop-image" alt="Uploaded fictional drama prop image" hidden>
 <div id="pdf-pages" class="pdf-pages"></div>
 <p class="tiny-note">This website is an independent film/drama prop demonstration. It is not connected to any government authority or verification database.</p>
-<a class="btn secondary" href="index.html">Back to demo home</a>
-</main>
-<footer>StageDoc · Drama prop demonstration only</footer>
+<a class="btn secondary" href="index.html">Back to demo home</a></main><footer>StageDoc · Drama prop demonstration only</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 (async function(){
- const params=new URLSearchParams(location.search);
- const record=params.get('record')==='apostille'?'apostille':'police';
+ const record=new URLSearchParams(location.search).get('record')==='apostille'?'apostille':'police';
  const title=record==='apostille'?'Apostille-style drama prop':'Police-clearance-style drama prop';
- document.getElementById('heading').textContent=title;
- document.title='StageDoc | '+title;
- if(location.hostname==='help-pcc-verify.onrender.com'){
-   location.replace('https://help-pcc-verify-app.onrender.com/verify.html?record='+record);
-   return;
- }
- const status=document.getElementById('status'), pages=document.getElementById('pdf-pages');
+ document.getElementById('heading').textContent=title;document.title='StageDoc | '+title;
+ if(location.hostname==='help-pcc-verify.onrender.com'){location.replace('https://help-pcc-verify-app.onrender.com/verify.html?record='+record);return;}
+ const status=document.getElementById('status'),image=document.getElementById('prop-image'),pages=document.getElementById('pdf-pages');
  try{
-   if(!window.pdfjsLib) throw new Error('PDF viewer library could not load. Check your internet connection and refresh.');
+   const imageResponse=await fetch('/api/image/'+record,{cache:'no-store'});
+   if(imageResponse.ok){
+     const blob=await imageResponse.blob();image.src=URL.createObjectURL(blob);image.hidden=false;status.hidden=true;return;
+   }
+   if(!window.pdfjsLib) throw new Error('PDF/image viewer library could not load. Refresh with internet access.');
    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
    const response=await fetch('/api/pdf/'+record,{cache:'no-store'});
-   if(!response.ok) throw new Error(response.status===404?'No PDF has been uploaded for this record yet.':'The PDF could not be loaded. Please try again later.');
-   const bytes=new Uint8Array(await response.arrayBuffer());
-   const pdf=await pdfjsLib.getDocument({data:bytes}).promise;
-   status.textContent='PDF loaded — '+pdf.numPages+' page(s).';
+   if(!response.ok) throw new Error(response.status===404?'No PDF or image has been uploaded for this drama prop yet.':'The uploaded file could not be loaded. Please try again later.');
+   const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await response.arrayBuffer())}).promise;
    for(let n=1;n<=pdf.numPages;n++){
-     const page=await pdf.getPage(n);
-     const base=page.getViewport({scale:1});
-     const width=Math.min(pages.clientWidth||window.innerWidth-32,860);
-     const viewport=page.getViewport({scale:width/base.width});
-     const canvas=document.createElement('canvas');
-     canvas.className='pdf-page';
-     canvas.width=Math.floor(viewport.width*window.devicePixelRatio);
-     canvas.height=Math.floor(viewport.height*window.devicePixelRatio);
-     canvas.style.width=viewport.width+'px';
-     canvas.style.height=viewport.height+'px';
-     pages.appendChild(canvas);
-     const ctx=canvas.getContext('2d');
-     await page.render({canvasContext:ctx,viewport:page.getViewport({scale:viewport.scale*window.devicePixelRatio})}).promise;
+     const page=await pdf.getPage(n),base=page.getViewport({scale:1});
+     const width=Math.min(pages.clientWidth||window.innerWidth-32,860),scale=width/base.width;
+     const viewport=page.getViewport({scale}),ratio=window.devicePixelRatio||1;
+     const canvas=document.createElement('canvas');canvas.className='pdf-page';
+     canvas.width=Math.floor(viewport.width*ratio);canvas.height=Math.floor(viewport.height*ratio);
+     canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';pages.appendChild(canvas);
+     await page.render({canvasContext:canvas.getContext('2d'),viewport:page.getViewport({scale:scale*ratio})}).promise;
    }
-   status.textContent='Preview ready — '+pdf.numPages+' page(s).';
- }catch(error){status.textContent=error.message||'PDF could not be displayed.';}
+   status.hidden=true;
+ }catch(error){status.textContent=error.message||'File could not be displayed.';}
 })();
-</script>
-</body></html>
+</script></body></html>
