@@ -75,6 +75,95 @@ app.get('/api/pdf/:record', async (req, res) => {
     res.status(502).send('PDF is temporarily unavailable. Please try again later.');
   }
 });
+const IMAGE_EXTENSIONS = ['png', 'jpg', 'webp'];
+const IMAGE_TYPES = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
+function imagePath(record, ext) { return `uploads/${record}-image.${ext}`; }
+async function getGithubFileInfo(filePath) {
+  const url = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${filePath}?ref=${BRANCH}`;
+  const response = await fetch(url, { headers: githubHeaders() });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error('GitHub file lookup failed: ' + response.status);
+  return response.json();
+}
+async function removeGithubFile(filePath, sha, message) {
+  const url = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${filePath}`;
+  const response = await fetch(url, {
+    method: 'DELETE',
+    headers: { ...githubHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message, sha, branch: BRANCH })
+  });
+  if (!response.ok) throw new Error('GitHub delete failed: ' + response.status);
+}
+app.get('/api/image/:record', async (req, res) => {
+  const record = req.params.record;
+  if (!PDF_PATHS[record]) return res.status(404).send('Unknown drama-prop image.');
+  try {
+    for (const ext of IMAGE_EXTENSIONS) {
+      const info = await getGithubFileInfo(imagePath(record, ext));
+      if (!info) continue;
+      const raw = await fetch(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${imagePath(record, ext)}`);
+      if (!raw.ok) throw new Error('Image download failed: ' + raw.status);
+      res.set({ 'Content-Type': IMAGE_TYPES[ext], 'Cache-Control': 'no-store' });
+      return res.send(Buffer.from(await raw.arrayBuffer()));
+    }
+    return res.status(404).send('No image uploaded for this drama prop yet.');
+  } catch (error) {
+    console.error(error.message);
+    res.status(502).send('Image is temporarily unavailable.');
+  }
+});
+app.post('/api/upload-image/:record', requireAdmin, async (req, res) => {
+  const record = req.params.record;
+  if (!PDF_PATHS[record]) return res.status(404).json({ error: 'Unknown upload type.' });
+  const { fileBase64, mimeType } = req.body || {};
+  const ext = mimeType === 'image/png' ? 'png' : mimeType === 'image/jpeg' ? 'jpg' : mimeType === 'image/webp' ? 'webp' : null;
+  if (!ext || typeof fileBase64 !== 'string' || !fileBase64.length) {
+    return res.status(400).json({ error: 'Choose a JPG, PNG, or WEBP image.' });
+  }
+  if (fileBase64.length > 14 * 1024 * 1024) return res.status(413).json({ error: 'Image must be 10 MB or smaller.' });
+  try {
+    const headers = githubHeaders();
+    for (const oldExt of IMAGE_EXTENSIONS) {
+      const oldPath = imagePath(record, oldExt);
+      const old = await getGithubFileInfo(oldPath);
+      if (old) await removeGithubFile(oldPath, old.sha, 'Replace ' + record + ' drama prop image');
+    }
+    const target = imagePath(record, ext);
+    const existing = await getGithubFileInfo(target);
+    const payload = { message: 'Upload ' + record + ' drama prop image', content: fileBase64, branch: BRANCH };
+    if (existing) payload.sha = existing.sha;
+    const saved = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${target}`, {
+      method: 'PUT',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const result = await saved.json();
+    if (!saved.ok) throw new Error(result.message || 'Image upload failed');
+    res.json({ ok: true, message: 'Image saved.' });
+  } catch (error) {
+    console.error(error.message);
+    res.status(502).json({ error: 'Image upload failed. Check GitHub token permissions.' });
+  }
+});
+app.delete('/api/image/:record', requireAdmin, async (req, res) => {
+  const record = req.params.record;
+  if (!PDF_PATHS[record]) return res.status(404).json({ error: 'Unknown upload type.' });
+  try {
+    let deleted = false;
+    for (const ext of IMAGE_EXTENSIONS) {
+      const filePath = imagePath(record, ext);
+      const file = await getGithubFileInfo(filePath);
+      if (file) {
+        await removeGithubFile(filePath, file.sha, 'Delete ' + record + ' drama prop image');
+        deleted = true;
+      }
+    }
+    res.json({ ok: true, message: deleted ? 'Image deleted.' : 'No image stored.' });
+  } catch (error) {
+    console.error(error.message);
+    res.status(502).json({ error: 'Could not delete image.' });
+  }
+});
 app.get('/api/status/:record', requireAdmin, async (req, res) => {
   const filePath = PDF_PATHS[req.params.record];
   if (!filePath) return res.status(404).json({ error: 'Unknown PDF type.' });
