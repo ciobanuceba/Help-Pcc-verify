@@ -13,7 +13,7 @@ const PDF_PATHS = {
 };
 
 // Serve the admin page at the friendly /admin URL.
-app.get('/admin', (_req, res) => {
+app.get('/admin', requireAdmin, (_req, res) => {
   res.sendFile(path.join(__dirname, 'admin.html'));
 });
 app.use(express.static(__dirname));
