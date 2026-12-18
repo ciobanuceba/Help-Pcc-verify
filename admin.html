@@ -5,7 +5,7 @@
 .uploadrow{border:1px solid #dce4eb;border-radius:9px;padding:18px;margin:16px 0}
 .uploadrow h2{font-size:19px;color:#10243b;margin-top:0}
 .uploadrow input{display:block;width:100%;margin:12px 0}
-.uploadrow button{border:0;cursor:pointer;width:100%;font:inherit}
+.uploadrow button{border:0;cursor:pointer;width:100%;font:inherit;margin:6px 0}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.actions .btn{padding:12px}.btn.danger{background:#a83232}
 .msg{font-size:13px;color:#1d5d86;min-height:22px}
 .warning{font-size:12px;color:#754b10;background:#fff4d9;padding:12px;border-radius:7px}
 .adminlink{display:block;margin-top:16px;color:#1d5d86}
@@ -13,10 +13,21 @@
 <body><header class="top"><a class="brand" href="/">StageDoc <span>Admin</span></a><span class="tag">DRAMA PROP MANAGEMENT</span></header>
 <main class="wrap"><section class="adminbox"><h1 style="font-size:30px">PDF Upload Panel</h1>
 <p class="warning"><b>DRAMA PROP ONLY — NOT AN OFFICIAL GOVERNMENT DOCUMENT OR VERIFICATION SERVICE.</b> Upload only fictional production PDFs that visibly carry this disclaimer.</p>
-<div class="uploadrow"><h2>Police Clearance PDF</h2><input id="police" type="file" accept="application/pdf,.pdf"><button class="btn" onclick="uploadPdf('police')">Upload Police Clearance PDF</button><p class="msg" id="police-msg"></p></div>
-<div class="uploadrow"><h2>Apostille PDF</h2><input id="apostille" type="file" accept="application/pdf,.pdf"><button class="btn" onclick="uploadPdf('apostille')">Upload Apostille PDF</button><p class="msg" id="apostille-msg"></p></div>
+<div class="uploadrow"><h2>Police Clearance PDF</h2><input id="police" type="file" accept="application/pdf,.pdf"><button class="btn" onclick="uploadPdf('police')">Upload / Replace Police Clearance PDF</button><div class="actions"><a class="btn secondary" href="/verify.html?record=police" target="_blank">Preview PDF</a><button class="btn danger" onclick="deletePdf('police')">Delete PDF</button></div><p class="msg" id="police-msg"></p></div>
+<div class="uploadrow"><h2>Apostille PDF</h2><input id="apostille" type="file" accept="application/pdf,.pdf"><button class="btn" onclick="uploadPdf('apostille')">Upload / Replace Apostille PDF</button><div class="actions"><a class="btn secondary" href="/verify.html?record=apostille" target="_blank">Preview PDF</a><button class="btn danger" onclick="deletePdf('apostille')">Delete PDF</button></div><p class="msg" id="apostille-msg"></p></div>
 <a class="adminlink" href="/">Back to demo home</a></section></main>
 <script>
+async function deletePdf(kind){
+ const label=kind==='police'?'Police Clearance':'Apostille';
+ if(!confirm(label+' PDF স্থায়ীভাবে repository থেকে delete করতে চান?')) return;
+ const msg=document.getElementById(kind+'-msg'); msg.textContent='Deleting…';
+ try{
+  const response=await fetch('/api/pdf/'+kind,{method:'DELETE'});
+  if(response.status===401){msg.textContent='Login required. Reload and sign in again.';return;}
+  const data=await response.json();
+  msg.textContent=response.ok?'সফল! PDF delete করা হয়েছে।':(data.error||'Delete failed.');
+ }catch(e){msg.textContent='Network error. আবার চেষ্টা করুন।';}
+}
 async function uploadPdf(kind){
  const input=document.getElementById(kind), msg=document.getElementById(kind+'-msg'), file=input.files[0];
  if(!file){msg.textContent='আগে PDF ফাইল নির্বাচন করো।';return;}
