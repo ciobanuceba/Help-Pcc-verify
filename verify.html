@@ -10,7 +10,7 @@
 .prop-warning{background:#fff0c9;border:2px solid #b7791f;color:#653d08;padding:14px;border-radius:8px;font-weight:800;text-align:center;margin-bottom:16px}
 .status{padding:20px;background:#fff;border-radius:8px;text-align:center;color:#24364b;margin:14px 0}
 .pdf-pages{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
-.pdf-page{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 6px #0002}
+.pdf-page{display:block;max-width:100%;height:auto;background:#fff;box-shadow:0 1px 6px #0002}
 .prop-image{display:block;max-width:100%;max-height:82vh;height:auto;margin:0 auto;background:#fff;border-radius:5px;box-shadow:0 1px 5px #0002}
 .tiny-note{text-align:center;font-size:12px;color:#4b5563;margin:14px 0}
 .viewer-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0}
@@ -38,7 +38,6 @@
  const status=document.getElementById('status');
  const pages=document.getElementById('pdf-pages');
  const image=document.getElementById('prop-image');
- const openFile=document.getElementById('open-file');
  document.getElementById('heading').textContent=title;
  document.title='StageDoc | '+title;
  if(location.hostname==='help-pcc-verify.onrender.com'){
@@ -58,7 +57,8 @@
        const page=await pdf.getPage(pageNo);
        const base=page.getViewport({scale:1});
        const width=Math.min(pages.clientWidth||window.innerWidth-24,1000);
-       const scale=Math.min(width/base.width,2);
+       const availableHeight=Math.max(240,Math.min(window.innerHeight*0.72,window.innerHeight-230));
+       const scale=Math.min(width/base.width,availableHeight/base.height,2);
        const viewport=page.getViewport({scale});
        const canvas=document.createElement('canvas');
        canvas.className='pdf-page';
@@ -66,6 +66,7 @@
        canvas.height=Math.ceil(viewport.height*devicePixelRatio);
        canvas.style.width=viewport.width+'px';
        canvas.style.maxWidth='100%';
+       canvas.style.height='auto';
        const context=canvas.getContext('2d');
        context.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
        pages.appendChild(canvas);
@@ -73,8 +74,6 @@
        status.textContent='Rendered page '+pageNo+' of '+pdf.numPages+'.';
      }
      status.hidden=true;
-     openFile.href=pdfUrl;
-     openFile.hidden=false;
      return;
    }
    const imageResponse=await fetch(imageUrl,{cache:'no-store'});
@@ -82,8 +81,6 @@
      image.src=imageUrl+'?v='+Date.now();
      image.hidden=false;
      status.hidden=true;
-     openFile.href=imageUrl;
-     openFile.hidden=false;
      return;
    }
    throw new Error('No fictional PDF or image has been uploaded for this sample record yet.');
