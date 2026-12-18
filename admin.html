@@ -11,10 +11,10 @@
 .adminlink{display:block;margin-top:16px;color:#1d5d86}
 </style></head>
 <body><header class="top"><a class="brand" href="/">StageDoc <span>Admin</span></a><span class="tag">DRAMA PROP MANAGEMENT</span></header>
-<main class="wrap"><section class="adminbox"><h1 style="font-size:30px">PDF Upload Panel</h1>
+<main class="wrap"><section class="adminbox"><h1 style="font-size:30px">Drama Prop Upload Panel</h1>
 <p class="warning"><b>DRAMA PROP ONLY — NOT AN OFFICIAL GOVERNMENT DOCUMENT OR VERIFICATION SERVICE.</b> Upload only fictional production PDFs that visibly carry this disclaimer.</p>
-<div class="uploadrow"><h2>Police Clearance PDF</h2><input id="police" type="file" accept="application/pdf,.pdf"><button class="btn" onclick="uploadPdf('police')">Upload / Replace Police Clearance PDF</button><div class="actions"><a class="btn secondary" href="/verify.html?record=police" target="_blank">Preview PDF</a><button class="btn danger" onclick="deletePdf('police')">Delete PDF</button></div><p class="msg" id="police-msg"></p></div>
-<div class="uploadrow"><h2>Apostille PDF</h2><input id="apostille" type="file" accept="application/pdf,.pdf"><button class="btn" onclick="uploadPdf('apostille')">Upload / Replace Apostille PDF</button><div class="actions"><a class="btn secondary" href="/verify.html?record=apostille" target="_blank">Preview PDF</a><button class="btn danger" onclick="deletePdf('apostille')">Delete PDF</button></div><p class="msg" id="apostille-msg"></p></div>
+<div class="uploadrow"><h2>Police Clearance PDF</h2><input id="police" type="file" accept="application/pdf,.pdf"><label>Or upload image (JPG, PNG, WEBP)</label><input id="police-image" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn" onclick="uploadPdf('police')">Upload / Replace PDF</button><button class="btn secondary" onclick="uploadImage('police')">Upload / Replace Image</button><div class="actions"><a class="btn secondary" href="/verify.html?record=police" target="_blank">Preview PDF</a><button class="btn danger" onclick="deletePdf('police')">Delete PDF</button><button class="btn danger" onclick="deleteImage('police')">Delete Image</button></div><p class="msg" id="police-msg"></p></div>
+<div class="uploadrow"><h2>Apostille PDF</h2><input id="apostille" type="file" accept="application/pdf,.pdf"><label>Or upload image (JPG, PNG, WEBP)</label><input id="apostille-image" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn" onclick="uploadPdf('apostille')">Upload / Replace PDF</button><button class="btn secondary" onclick="uploadImage('apostille')">Upload / Replace Image</button><div class="actions"><a class="btn secondary" href="/verify.html?record=apostille" target="_blank">Preview PDF</a><button class="btn danger" onclick="deletePdf('apostille')">Delete PDF</button><button class="btn danger" onclick="deleteImage('apostille')">Delete Image</button></div><p class="msg" id="apostille-msg"></p></div>
 <a class="adminlink" href="/">Back to demo home</a></section></main>
 <script>
 async function deletePdf(kind){
@@ -27,6 +27,33 @@ async function deletePdf(kind){
   const data=await response.json();
   msg.textContent=response.ok?'সফল! PDF delete করা হয়েছে।':(data.error||'Delete failed.');
  }catch(e){msg.textContent='Network error. আবার চেষ্টা করুন।';}
+}
+async function uploadImage(kind){
+ const input=document.getElementById(kind+'-image'), msg=document.getElementById(kind+'-msg'), file=input.files[0];
+ if(!file){msg.textContent='আগে একটি ছবি নির্বাচন করুন।';return;}
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)){msg.textContent='JPG, PNG বা WEBP ছবি দিন।';return;}
+ if(file.size>10*1024*1024){msg.textContent='ছবির সাইজ ১০ MB-এর কম হতে হবে।';return;}
+ msg.textContent='Uploading image…';
+ const reader=new FileReader();
+ reader.onload=async()=>{
+  try{
+   const fileBase64=reader.result.split(',')[1];
+   const response=await fetch('/api/upload-image/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fileBase64,mimeType:file.type})});
+   const data=await response.json();
+   msg.textContent=response.ok?'সফল! ছবি সংরক্ষিত হয়েছে।':(data.error||'Image upload failed.');
+  }catch(e){msg.textContent='Network error. আবার চেষ্টা করুন।';}
+ };
+ reader.readAsDataURL(file);
+}
+async function deleteImage(kind){
+ const msg=document.getElementById(kind+'-msg');
+ if(!confirm('এই drama prop image delete করতে চান?')) return;
+ msg.textContent='Deleting image…';
+ try{
+  const response=await fetch('/api/image/'+kind,{method:'DELETE'});
+  const data=await response.json();
+  msg.textContent=response.ok?'সফল! ছবি delete হয়েছে।':(data.error||'Delete failed.');
+ }catch(e){msg.textContent='Network error.';}
 }
 async function uploadPdf(kind){
  const input=document.getElementById(kind), msg=document.getElementById(kind+'-msg'), file=input.files[0];
