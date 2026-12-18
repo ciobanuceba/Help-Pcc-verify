@@ -9,11 +9,12 @@
 .viewer-wrap{max-width:1000px;margin:24px auto;padding:0 14px}
 .prop-warning{background:#fff0c9;border:2px solid #b7791f;color:#653d08;padding:14px;border-radius:8px;font-weight:800;text-align:center;margin-bottom:16px}
 .status{padding:20px;background:#fff;border-radius:8px;text-align:center;color:#24364b;margin:14px 0}
-.document-frame{display:block;width:100%;height:78vh;min-height:520px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+.pdf-pages{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
+.pdf-page{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 6px #0002}
 .prop-image{display:block;max-width:100%;max-height:82vh;height:auto;margin:0 auto;background:#fff;border-radius:5px;box-shadow:0 1px 5px #0002}
 .tiny-note{text-align:center;font-size:12px;color:#4b5563;margin:14px 0}
 .viewer-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0}
-@media(max-width:600px){.document-frame{height:74vh;min-height:420px}.viewer-wrap{padding:0 8px}.prop-warning{font-size:13px}}
+@media(max-width:600px){.viewer-wrap{padding:0 8px}.prop-warning{font-size:13px}}
 </style>
 </head>
 <body>
@@ -21,20 +22,21 @@
 <main class="viewer-wrap">
 <div class="prop-warning">DRAMA PROP — NOT OFFICIAL — NOT A REAL GOVERNMENT RECORD<br>NOT VALID FOR IDENTITY, IMMIGRATION, EMPLOYMENT OR LEGAL USE</div>
 <h1 id="heading">Fictional document preview</h1>
-<div id="status" class="status">Checking the uploaded fictional file…</div>
-<iframe id="document-frame" class="document-frame" title="Fictional drama prop document viewer" hidden></iframe>
+<div id="status" class="status">Loading the uploaded fictional document…</div>
+<div id="pdf-pages" class="pdf-pages"></div>
 <img id="prop-image" class="prop-image" alt="Uploaded fictional drama prop image" hidden>
 <div class="viewer-actions"><a id="open-file" class="btn secondary" href="#" target="_blank" rel="noopener" hidden>Open file separately</a><a class="btn secondary" href="index.html">Back to demo home</a></div>
 <p class="tiny-note">This website is an independent film/drama prop demonstration. It is not connected to any government authority or verification database.</p>
 </main>
 <footer>StageDoc · Drama prop demonstration only</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 (async function(){
  const params=new URLSearchParams(location.search);
  const record=params.get('record')==='apostille'?'apostille':'police';
  const title=record==='apostille'?'Apostille-style drama prop':'Police-clearance-style drama prop';
  const status=document.getElementById('status');
- const frame=document.getElementById('document-frame');
+ const pages=document.getElementById('pdf-pages');
  const image=document.getElementById('prop-image');
  const openFile=document.getElementById('open-file');
  document.getElementById('heading').textContent=title;
@@ -46,24 +48,42 @@
  const pdfUrl='/api/pdf/'+record;
  const imageUrl='/api/image/'+record;
  try{
-   // Prefer the uploaded PDF and use the browser's built-in PDF viewer.
-   // This avoids PDF.js/CDN worker failures that can leave a blank canvas.
-   const pdfCheck=await fetch(pdfUrl,{method:'HEAD',cache:'no-store'});
-   if(pdfCheck.ok){
-     frame.src=pdfUrl+'#toolbar=1&navpanes=0&view=FitH';
-     frame.hidden=false;
+   const response=await fetch(pdfUrl,{cache:'no-store'});
+   if(response.ok){
+     const bytes=await response.arrayBuffer();
+     if(!window.pdfjsLib) throw new Error('PDF viewer library did not load. Check internet and refresh.');
+     const pdf=await pdfjsLib.getDocument({data:bytes,disableWorker:true}).promise;
+     status.textContent='Rendering page 1 of '+pdf.numPages+'…';
+     for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
+       const page=await pdf.getPage(pageNo);
+       const base=page.getViewport({scale:1});
+       const width=Math.min(pages.clientWidth||window.innerWidth-24,1000);
+       const scale=Math.min(width/base.width,2);
+       const viewport=page.getViewport({scale});
+       const canvas=document.createElement('canvas');
+       canvas.className='pdf-page';
+       canvas.width=Math.ceil(viewport.width*devicePixelRatio);
+       canvas.height=Math.ceil(viewport.height*devicePixelRatio);
+       canvas.style.width=viewport.width+'px';
+       canvas.style.maxWidth='100%';
+       const context=canvas.getContext('2d');
+       context.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+       pages.appendChild(canvas);
+       await page.render({canvasContext:context,viewport}).promise;
+       status.textContent='Rendered page '+pageNo+' of '+pdf.numPages+'.';
+     }
+     status.hidden=true;
      openFile.href=pdfUrl;
      openFile.hidden=false;
-     status.hidden=true;
      return;
    }
-   const imageCheck=await fetch(imageUrl,{method:'HEAD',cache:'no-store'});
-   if(imageCheck.ok){
+   const imageResponse=await fetch(imageUrl,{cache:'no-store'});
+   if(imageResponse.ok){
      image.src=imageUrl+'?v='+Date.now();
      image.hidden=false;
+     status.hidden=true;
      openFile.href=imageUrl;
      openFile.hidden=false;
-     status.hidden=true;
      return;
    }
    throw new Error('No fictional PDF or image has been uploaded for this sample record yet.');
