@@ -3,7 +3,6 @@ const path = require('path');
 const app = express();
 
 app.use(express.json({ limit: '22mb' }));
-app.use(express.static(__dirname));
 
 const OWNER = 'ciobanuceba';
 const REPO = 'Help-Pcc-verify';
@@ -12,6 +11,12 @@ const PDF_PATHS = {
   police: 'uploads/police-clearance.pdf',
   apostille: 'uploads/apostille.pdf'
 };
+
+// Serve the admin page at the friendly /admin URL.
+app.get('/admin', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'admin.html'));
+});
+app.use(express.static(__dirname));
 
 function getBasicCredentials(req) {
   const header = req.headers.authorization || '';
@@ -46,7 +51,7 @@ async function readGithubPdf(filePath) {
   if (!response.ok) throw new Error('GitHub API returned ' + response.status);
   const data = await response.json();
   if (!data.content) throw new Error('GitHub did not return file content');
-  return Buffer.from(data.content.replace(/\n/g, ''), 'base64');
+  return Buffer.from(data.content.replace(/\\n/g, ''), 'base64');
 }
 app.get('/api/pdf/:record', async (req, res) => {
   const filePath = PDF_PATHS[req.params.record];
