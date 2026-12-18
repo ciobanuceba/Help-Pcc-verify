@@ -1,45 +1,76 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StageDoc | Drama Prop Viewer</title><link rel="stylesheet" href="style.css">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StageDoc | Drama Prop Viewer</title>
+<link rel="stylesheet" href="style.css">
 <style>
-.viewer-wrap{max-width:900px;margin:24px auto;padding:0 16px}.prop-warning{background:#fff0c9;border:2px solid #b7791f;color:#653d08;padding:16px;border-radius:8px;font-weight:800;text-align:center;margin-bottom:16px}.status{padding:24px;background:#fff;border-radius:8px;text-align:center;color:#24364b;margin:14px 0}.pdf-pages{display:flex;flex-direction:column;align-items:center;gap:14px}.pdf-page{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 5px #0002;border-radius:3px}.prop-image{display:block;max-width:100%;height:auto;margin:0 auto;background:white;border-radius:5px;box-shadow:0 1px 5px #0002}.tiny-note{text-align:center;font-size:12px;color:#4b5563;margin:14px 0}
-</style></head><body>
+.viewer-wrap{max-width:1000px;margin:24px auto;padding:0 14px}
+.prop-warning{background:#fff0c9;border:2px solid #b7791f;color:#653d08;padding:14px;border-radius:8px;font-weight:800;text-align:center;margin-bottom:16px}
+.status{padding:20px;background:#fff;border-radius:8px;text-align:center;color:#24364b;margin:14px 0}
+.document-frame{display:block;width:100%;height:78vh;min-height:520px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+.prop-image{display:block;max-width:100%;max-height:82vh;height:auto;margin:0 auto;background:#fff;border-radius:5px;box-shadow:0 1px 5px #0002}
+.tiny-note{text-align:center;font-size:12px;color:#4b5563;margin:14px 0}
+.viewer-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+@media(max-width:600px){.document-frame{height:74vh;min-height:420px}.viewer-wrap{padding:0 8px}.prop-warning{font-size:13px}}
+</style>
+</head>
+<body>
 <header class="top"><a class="brand" href="index.html">StageDoc <span>Viewer</span></a><span class="tag">FICTIONAL PROP ONLY</span></header>
 <main class="viewer-wrap">
 <div class="prop-warning">DRAMA PROP — NOT OFFICIAL — NOT A REAL GOVERNMENT RECORD<br>NOT VALID FOR IDENTITY, IMMIGRATION, EMPLOYMENT OR LEGAL USE</div>
 <h1 id="heading">Fictional document preview</h1>
-<div id="status" class="status">Loading uploaded drama-prop file…</div>
+<div id="status" class="status">Checking the uploaded fictional file…</div>
+<iframe id="document-frame" class="document-frame" title="Fictional drama prop document viewer" hidden></iframe>
 <img id="prop-image" class="prop-image" alt="Uploaded fictional drama prop image" hidden>
-<div id="pdf-pages" class="pdf-pages"></div>
+<div class="viewer-actions"><a id="open-file" class="btn secondary" href="#" target="_blank" rel="noopener" hidden>Open file separately</a><a class="btn secondary" href="index.html">Back to demo home</a></div>
 <p class="tiny-note">This website is an independent film/drama prop demonstration. It is not connected to any government authority or verification database.</p>
-<a class="btn secondary" href="index.html">Back to demo home</a></main><footer>StageDoc · Drama prop demonstration only</footer>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</main>
+<footer>StageDoc · Drama prop demonstration only</footer>
 <script>
 (async function(){
- const record=new URLSearchParams(location.search).get('record')==='apostille'?'apostille':'police';
+ const params=new URLSearchParams(location.search);
+ const record=params.get('record')==='apostille'?'apostille':'police';
  const title=record==='apostille'?'Apostille-style drama prop':'Police-clearance-style drama prop';
- document.getElementById('heading').textContent=title;document.title='StageDoc | '+title;
- if(location.hostname==='help-pcc-verify.onrender.com'){location.replace('https://help-pcc-verify-app.onrender.com/verify.html?record='+record);return;}
- const status=document.getElementById('status'),image=document.getElementById('prop-image'),pages=document.getElementById('pdf-pages');
+ const status=document.getElementById('status');
+ const frame=document.getElementById('document-frame');
+ const image=document.getElementById('prop-image');
+ const openFile=document.getElementById('open-file');
+ document.getElementById('heading').textContent=title;
+ document.title='StageDoc | '+title;
+ if(location.hostname==='help-pcc-verify.onrender.com'){
+   location.replace('https://help-pcc-verify-app.onrender.com/verify.html?record='+record);
+   return;
+ }
+ const pdfUrl='/api/pdf/'+record;
+ const imageUrl='/api/image/'+record;
  try{
-   const imageResponse=await fetch('/api/image/'+record,{cache:'no-store'});
-   if(imageResponse.ok){
-     const blob=await imageResponse.blob();image.src=URL.createObjectURL(blob);image.hidden=false;status.hidden=true;return;
+   // Prefer the uploaded PDF and use the browser's built-in PDF viewer.
+   // This avoids PDF.js/CDN worker failures that can leave a blank canvas.
+   const pdfCheck=await fetch(pdfUrl,{method:'HEAD',cache:'no-store'});
+   if(pdfCheck.ok){
+     frame.src=pdfUrl+'#toolbar=1&navpanes=0&view=FitH';
+     frame.hidden=false;
+     openFile.href=pdfUrl;
+     openFile.hidden=false;
+     status.hidden=true;
+     return;
    }
-   if(!window.pdfjsLib) throw new Error('PDF/image viewer library could not load. Refresh with internet access.');
-   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-   const response=await fetch('/api/pdf/'+record,{cache:'no-store'});
-   if(!response.ok) throw new Error(response.status===404?'No PDF or image has been uploaded for this drama prop yet.':'The uploaded file could not be loaded. Please try again later.');
-   const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await response.arrayBuffer())}).promise;
-   for(let n=1;n<=pdf.numPages;n++){
-     const page=await pdf.getPage(n),base=page.getViewport({scale:1});
-     const width=Math.min(pages.clientWidth||window.innerWidth-32,860),scale=width/base.width;
-     const viewport=page.getViewport({scale}),ratio=window.devicePixelRatio||1;
-     const canvas=document.createElement('canvas');canvas.className='pdf-page';
-     canvas.width=Math.floor(viewport.width*ratio);canvas.height=Math.floor(viewport.height*ratio);
-     canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';pages.appendChild(canvas);
-     await page.render({canvasContext:canvas.getContext('2d'),viewport:page.getViewport({scale:scale*ratio})}).promise;
+   const imageCheck=await fetch(imageUrl,{method:'HEAD',cache:'no-store'});
+   if(imageCheck.ok){
+     image.src=imageUrl+'?v='+Date.now();
+     image.hidden=false;
+     openFile.href=imageUrl;
+     openFile.hidden=false;
+     status.hidden=true;
+     return;
    }
-   status.hidden=true;
- }catch(error){status.textContent=error.message||'File could not be displayed.';}
+   throw new Error('No fictional PDF or image has been uploaded for this sample record yet.');
+ }catch(error){
+   status.textContent=error.message||'The uploaded file could not be displayed. Please refresh and try again.';
+ }
 })();
-</script></body></html>
+</script>
+</body>
+</html>
