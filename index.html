@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StageDoc Verify — Film & Drama Props</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="brand">StageDoc <span>Verify</span></div><span class="tag">FILM & DRAMA PROP DEMO</span></header>
+<main class="wrap">
+<section class="hero">
+<p class="eyebrow">FICTIONAL DOCUMENT EXPERIENCE</p>
+<h1>Scan. View. Verify.<br><span>For the story.</span></h1>
+<p>This sample website is designed for film, television and theatre props only. It does not verify real people, documents or government records.</p>
+<div class="notice"><strong>DRAMA PROP — NOT A REAL GOVERNMENT DOCUMENT OR VERIFICATION SERVICE.</strong></div>
+</section>
+<section class="cards">
+<article class="card"><div class="pill">SAMPLE RECORD 01</div><h2>Police Clearance</h2><p>Fictional sample record for a production scene.</p><div class="qr" id="qr-police" aria-label="QR code for fictional police clearance sample"></div><a class="btn" href="verify.html?record=police">Open sample record</a></article>
+<article class="card"><div class="pill">SAMPLE RECORD 02</div><h2>Apostille Certificate</h2><p>Fictional sample record for a production scene.</p><div class="qr" id="qr-apostille" aria-label="QR code for fictional apostille sample"></div><a class="btn" href="verify.html?record=apostille">Open sample record</a></article>
+</section>
+<p class="footnote">All names, reference numbers, issuing details and statuses shown here are fictional and created solely as theatrical props.</p>
+</main>
+<footer>StageDoc Verify · Fictional prop demonstration only</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){if(!window.QRCode)return;var base=location.href.substring(0,location.href.lastIndexOf('/')+1)+'verify.html?record=';new QRCode(document.getElementById('qr-police'),{text:base+'police',width:150,height:150});new QRCode(document.getElementById('qr-apostille'),{text:base+'apostille',width:150,height:150});})();
+</script>
+</body></html>
