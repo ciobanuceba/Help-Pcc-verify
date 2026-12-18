@@ -1,26 +1,31 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fictional Police Clearance Prop — StageDoc</title><link rel="stylesheet" href="style.css"></head>
-<body>
-<header class="top"><a class="brand" href="index.html">StageDoc <span>Verify</span></a><span class="tag">FILM / DRAMA PROP</span></header>
-<main class="wrap narrow">
-<div class="notice"><strong>DRAMA PROP — NOT A REAL GOVERNMENT DOCUMENT OR VERIFICATION SERVICE.</strong></div>
-<section class="record">
-<div class="record-head"><div class="seal">PROP</div><div><p class="eyebrow">STAGEDOC · FICTIONAL RECORD</p><h1>Police Clearance Sample</h1></div></div>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fictional Record — StageDoc</title><link rel="stylesheet" href="style.css"></head>
+<body><header class="top"><a class="brand" href="index.html">StageDoc <span>Verify</span></a><span class="tag">FILM / DRAMA PROP</span></header>
+<main class="wrap narrow"><div class="notice"><strong>DRAMA PROP — NOT A REAL GOVERNMENT DOCUMENT OR VERIFICATION SERVICE.</strong></div>
+<section class="record"><div class="record-head"><div class="seal">PROP</div><div><p class="eyebrow">STAGEDOC · FICTIONAL RECORD</p><h1 id="record-title">Police Clearance Sample</h1></div></div>
 <div class="status">FICTIONAL SAMPLE · NOT VALID FOR OFFICIAL USE</div>
 <dl>
 <dt>Record holder</dt><dd>SHAHADAT HOSSEN SHAHIN</dd>
-<dt>Reference number</dt><dd>PROP-PC-001</dd>
-<dt>Document type</dt><dd>Police Clearance — Drama Prop</dd>
-<dt>Sample police station</dt><dd>Sample Model Police Station</dd>
-<dt>District</dt><dd>Dhaka (fictional scene setting)</dd>
+<dt>Reference number</dt><dd id="reference">PROP-PC-001</dd>
+<dt>Document type</dt><dd id="type">Police Clearance — Drama Prop</dd>
+<dt>Sample location</dt><dd id="location">Sample Model Police Station, Dhaka</dd>
 <dt>Passport reference</dt><dd>Not displayed — prop record</dd>
 <dt>Record date</dt><dd>18 December 2026</dd>
 <dt>Record status</dt><dd>FICTIONAL SAMPLE ONLY</dd>
 </dl>
-<h2>Sample statement</h2>
-<p>This fictional scene record represents a sample character and antecedents information layout for a drama production. It is not an actual police clearance certificate and no background check has been conducted.</p>
-<p class="footnote">This page is created solely as a film and drama prop. It is not issued, approved, authenticated or verified by Bangladesh Police or any government authority. It is not connected to any government database and must not be used for identification, travel, employment or legal purposes.</p>
-</section>
-<a class="btn secondary" href="index.html">Back to demo home</a>
-</main><footer>StageDoc Verify · Fictional prop demonstration only</footer>
-</body></html>
+<h2 id="statement-title">Sample statement</h2>
+<p id="statement">This fictional scene record represents a sample character and antecedents information layout for a drama production. It is not an actual police clearance certificate and no background check has been conducted.</p>
+<p class="footnote">This page is created solely as a film and drama prop. It is not issued, approved, authenticated or verified by Bangladesh Police, a ministry or any government authority. It is not connected to any government database and must not be used for identification, travel, employment or legal purposes.</p>
+</section><a class="btn secondary" href="index.html">Back to demo home</a></main>
+<footer>StageDoc Verify · Fictional prop demonstration only</footer>
+<script>
+const r=new URLSearchParams(location.search).get('record');
+if(r==='apostille'){
+ document.getElementById('record-title').textContent='Apostille Certificate Sample';
+ document.getElementById('reference').textContent='PROP-AP-002';
+ document.getElementById('type').textContent='Apostille-style document — Drama Prop';
+ document.getElementById('location').textContent='Fictional document desk, Dhaka';
+ document.getElementById('statement-title').textContent='Sample authentication note';
+ document.getElementById('statement').textContent='This fictional prop page represents an apostille-style record layout for a drama production. No document, signature, seal or public authority has been authenticated.';
+}
+</script></body></html>
