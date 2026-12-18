@@ -1,36 +1,38 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StageDoc | Drama Prop Template</title><link rel="stylesheet" href="style.css"></head>
-<body class="document-page"><header class="top"><a class="brand" href="index.html">StageDoc <span>Verify</span></a><span class="tag">FILM / DRAMA PROP</span></header>
-<main class="wrap narrow">
-<div class="prop-banner">DRAMA PROP — NOT OFFICIAL — NOT A REAL GOVERNMENT RECORD</div>
-<section id="police-view" class="police-sheet">
- <div class="police-heading"><div class="police-symbol">STAGE<br>PROP</div><div><div class="micro">FICTIONAL DOCUMENT TEMPLATE</div><h1>POLICE CLEARANCE</h1><p>Drama production layout • Editable story details to be added later</p></div></div>
- <div class="police-meta"><div><span>PROP REFERENCE</span><b>________________</b></div><div><span>STORY LOCATION</span><b>________________</b></div></div>
- <div class="police-person"><div class="micro">APPLICANT / CHARACTER INFORMATION</div><h2>________________________________</h2><div class="rule"></div>
-  <p><b>Fictional station / unit:</b> ________________________________</p><p><b>District / location:</b> ________________________________</p><p><b>Date:</b> ________________________________</p><p><b>Character / file details:</b> ________________________________</p>
- </div>
- <h3>CHARACTER AND BACKGROUND STATEMENT</h3>
- <p class="statement">__________________________________________________________________<br><br>__________________________________________________________________<br><br>__________________________________________________________________</p>
- <div class="prop-status">STORY STATUS: ________________________________</div>
- <p class="tiny">All fields are intentionally blank for later fictional story content. This is not issued, approved or verified by any police authority or government body. No official seal or signature is included.</p>
-</section>
-<section id="apostille-view" class="apostille-sheet" hidden><div class="apostille-frame">
- <div class="apostille-top"><div class="micro">STAGEDOC • FICTIONAL DOCUMENT TEMPLATE</div><h1>APOSTILLE-STYLE LAYOUT</h1><h2>DRAMA PROP CERTIFICATE</h2><p>Blank story template • Details to be added later</p></div>
- <div class="apostille-watermark">PROP<br>ONLY</div>
- <h3>DOCUMENT HOLDER</h3><div class="holder-name">________________________________</div>
- <h3>FICTIONAL DOCUMENT DETAILS</h3>
- <ol class="apostille-list">
-  <li><b>Country / story setting:</b> ________________________________</li>
-  <li><b>Signed by / character:</b> ________________________________</li>
-  <li><b>Acting in the capacity of:</b> ________________________________</li>
-  <li><b>Fictional office / department:</b> ________________________________</li>
-  <li><b>At (place):</b> ________________________________</li>
-  <li><b>Date:</b> ________________________________</li>
-  <li><b>Fictional reference:</b> ________________________________</li>
-  <li><b>Additional story note:</b> ________________________________</li>
- </ol>
- <div class="apostille-footer">FICTIONAL DOCUMENT TEMPLATE<br><b>NOT LEGALIZED • NOT AUTHENTICATED • NOT OFFICIAL</b></div>
- </div><p class="tiny">Fields are intentionally blank for later drama production content. No official seal, signature, emblem or government authentication is represented.</p></section>
-<a class="btn secondary" href="index.html">Back to demo home</a></main><footer>StageDoc Verify · Fictional prop demonstration only</footer>
-<script>const r=new URLSearchParams(location.search).get('record');if(r==='apostille'){document.getElementById('police-view').hidden=true;document.getElementById('apostille-view').hidden=false;document.title='StageDoc | Apostille Drama Prop Template';}else{document.title='StageDoc | Police Clearance Drama Prop Template';}</script>
-</body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StageDoc | Drama Prop Viewer</title><link rel="stylesheet" href="style.css">
+<style>
+.viewer-wrap{max-width:900px;margin:24px auto;padding:0 16px}.prop-warning{background:#fff0c9;border:2px solid #b7791f;color:#653d08;padding:16px;border-radius:8px;font-weight:800;text-align:center;margin-bottom:16px}.pdf-frame{width:100%;height:78vh;min-height:520px;border:1px solid #ccd5df;border-radius:8px;background:#f5f7fa}.status{padding:24px;background:#fff;border-radius:8px;text-align:center;color:#24364b}.tiny-note{text-align:center;font-size:12px;color:#4b5563;margin:14px 0}
+</style></head>
+<body><header class="top"><a class="brand" href="index.html">StageDoc <span>Viewer</span></a><span class="tag">FICTIONAL PROP ONLY</span></header>
+<main class="viewer-wrap">
+<div class="prop-warning">DRAMA PROP — NOT OFFICIAL — NOT A REAL GOVERNMENT RECORD<br>NOT VALID FOR IDENTITY, IMMIGRATION, EMPLOYMENT OR LEGAL USE</div>
+<h1 id="heading">Fictional document preview</h1>
+<div id="status" class="status">Loading uploaded drama-prop PDF…</div>
+<iframe id="pdf" class="pdf-frame" title="Uploaded fictional drama prop PDF" hidden></iframe>
+<p class="tiny-note">This website is an independent film/drama prop demonstration. It is not connected to any government authority or verification database.</p>
+<a class="btn secondary" href="index.html">Back to demo home</a>
+</main><footer>StageDoc · Drama prop demonstration only</footer>
+<script>
+(async function(){
+ const params=new URLSearchParams(location.search);
+ const record=params.get('record')==='apostille'?'apostille':'police';
+ const title=record==='apostille'?'Apostille-style drama prop':'Police-clearance-style drama prop';
+ document.getElementById('heading').textContent=title;
+ document.title='StageDoc | '+title;
+ // Keep the original QR address working on the old static-site hostname.
+ if(location.hostname==='help-pcc-verify.onrender.com'){
+   location.replace('https://help-pcc-verify-app.onrender.com/verify.html?record='+record);
+   return;
+ }
+ const status=document.getElementById('status'), frame=document.getElementById('pdf');
+ try{
+   const response=await fetch('/api/pdf/'+record,{cache:'no-store'});
+   if(!response.ok) throw new Error(response.status===404?'No PDF has been uploaded for this record yet.':'The PDF could not be loaded. Please try again later.');
+   const blob=await response.blob();
+   if(blob.type!=='application/pdf') throw new Error('The uploaded file is not a readable PDF.');
+   frame.src=URL.createObjectURL(blob);
+   frame.hidden=false;
+   status.hidden=true;
+ }catch(error){status.textContent=error.message;}
+})();
+</script></body></html>
