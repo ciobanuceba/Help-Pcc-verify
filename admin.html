@@ -1,1 +1,38 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prop Editor — StageDoc</title><link rel="stylesheet" href="style.css"></head><body><header class="top"><a class="brand" href="index.html">StageDoc <span>Verify</span></a><span class="tag">LOCAL PROP EDITOR</span></header><main class="wrap narrow"><div class="notice"><strong>DRAMA PROP ONLY — NOT A REAL VERIFICATION SYSTEM.</strong></div><section class="record"><h1>Sample prop editor</h1><p>This page is a visual planning aid only. It does not save records to a server or create official documents.</p><label>Fictional holder name<br><input id="name" value="Alex Example" style="width:100%;padding:12px;margin:8px 0 16px"></label><label>Fictional reference<br><input id="ref" value="PROP-PC-001" style="width:100%;padding:12px;margin:8px 0 16px"></label><button class="btn" onclick="document.getElementById('preview').textContent=document.getElementById('name').value+' · '+document.getElementById('ref').value">Preview locally</button><p id="preview" class="status">Alex Example · PROP-PC-001</p></section><a class="btn secondary" href="index.html">Back to home</a></main><footer>Fictional prop demonstration only</footer></body></html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StageDoc Admin Upload</title><link rel="stylesheet" href="style.css">
+<style>
+.adminbox{max-width:650px;margin:auto;background:#fff;padding:24px;border:1px solid #dce4eb;border-radius:12px}
+.uploadrow{border:1px solid #dce4eb;border-radius:9px;padding:18px;margin:16px 0}
+.uploadrow h2{font-size:19px;color:#10243b;margin-top:0}
+.uploadrow input{display:block;width:100%;margin:12px 0}
+.uploadrow button{border:0;cursor:pointer;width:100%;font:inherit}
+.msg{font-size:13px;color:#1d5d86;min-height:22px}
+.warning{font-size:12px;color:#754b10;background:#fff4d9;padding:12px;border-radius:7px}
+.adminlink{display:block;margin-top:16px;color:#1d5d86}
+</style></head>
+<body><header class="top"><a class="brand" href="/">StageDoc <span>Admin</span></a><span class="tag">DRAMA PROP MANAGEMENT</span></header>
+<main class="wrap"><section class="adminbox"><h1 style="font-size:30px">PDF Upload Panel</h1>
+<p class="warning"><b>DRAMA PROP ONLY — NOT AN OFFICIAL GOVERNMENT DOCUMENT OR VERIFICATION SERVICE.</b> Upload only fictional production PDFs that visibly carry this disclaimer.</p>
+<div class="uploadrow"><h2>Police Clearance PDF</h2><input id="police" type="file" accept="application/pdf,.pdf"><button class="btn" onclick="uploadPdf('police')">Upload Police Clearance PDF</button><p class="msg" id="police-msg"></p></div>
+<div class="uploadrow"><h2>Apostille PDF</h2><input id="apostille" type="file" accept="application/pdf,.pdf"><button class="btn" onclick="uploadPdf('apostille')">Upload Apostille PDF</button><p class="msg" id="apostille-msg"></p></div>
+<a class="adminlink" href="/">Back to demo home</a></section></main>
+<script>
+async function uploadPdf(kind){
+ const input=document.getElementById(kind), msg=document.getElementById(kind+'-msg'), file=input.files[0];
+ if(!file){msg.textContent='আগে PDF ফাইল নির্বাচন করো।';return;}
+ if(file.type!=='application/pdf'&&!file.name.toLowerCase().endsWith('.pdf')){msg.textContent='শুধু PDF ফাইল গ্রহণ করা হবে।';return;}
+ if(file.size>15*1024*1024){msg.textContent='ফাইল ১৫ MB-এর চেয়ে ছোট হতে হবে।';return;}
+ msg.textContent='Uploading…';
+ const reader=new FileReader();
+ reader.onload=async()=>{
+  try{
+   const fileBase64=reader.result.split(',')[1];
+   const response=await fetch('/api/upload/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fileBase64})});
+   if(response.status===401){msg.textContent='Login required. Reload this page and sign in again.';return;}
+   const data=await response.json();
+   msg.textContent=response.ok?'সফল! PDF GitHub-এ সংরক্ষিত হয়েছে।':(data.error||'Upload failed.');
+  }catch(e){msg.textContent='Network error. আবার চেষ্টা করো।';}
+ };
+ reader.readAsDataURL(file);
+}
+</script></body></html>
