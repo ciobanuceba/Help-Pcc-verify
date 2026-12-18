@@ -45,13 +45,18 @@ function githubHeaders() {
   };
 }
 async function readGithubPdf(filePath) {
-  const url = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${filePath}?ref=${BRANCH}`;
-  const response = await fetch(url, { headers: githubHeaders() });
+  // The GitHub Contents API may omit inline content for files larger than 1 MB.
+  // Fetch the committed PDF bytes directly from the repository's raw file endpoint.
+  const url = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${filePath}`;
+  const response = await fetch(url, { headers: { 'Cache-Control': 'no-cache' } });
   if (response.status === 404) return null;
-  if (!response.ok) throw new Error('GitHub API returned ' + response.status);
-  const data = await response.json();
-  if (!data.content) throw new Error('GitHub did not return file content');
-  return Buffer.from(data.content.replace(/\\n/g, ''), 'base64');
+  if (!response.ok) throw new Error('GitHub raw file request returned ' + response.status);
+  const arrayBuffer = await response.arrayBuffer();
+  const pdf = Buffer.from(arrayBuffer);
+  if (pdf.length < 5 || pdf.subarray(0, 5).toString('ascii') !== '%PDF-') {
+    throw new Error('Repository file is not a valid PDF');
+  }
+  return pdf;
 }
 app.get('/api/pdf/:record', async (req, res) => {
   const filePath = PDF_PATHS[req.params.record];
