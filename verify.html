@@ -11,10 +11,9 @@ html,body{margin:0;min-height:100%;width:100%}
 .prop-warning{background:#fff0c9;border:2px solid #b7791f;color:#653d08;padding:10px;border-radius:8px;font-weight:800;text-align:center;margin:0 auto 8px;box-sizing:border-box;max-width:100%}
 .status{padding:16px;background:#fff;border-radius:8px;text-align:center;color:#24364b;margin:8px 0}
 .pdf-pages{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin:0 auto}
-.pdf-page{display:block;width:auto;max-width:100%;height:auto;max-height:calc(100vh - 110px);object-fit:contain;background:#fff;box-shadow:0 1px 6px #0002}
-.prop-image{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 110px);object-fit:contain;margin:0 auto;background:#fff;box-shadow:0 1px 5px #0002}
-@media(min-width:900px){.viewer-wrap{padding:10px}.prop-warning{max-width:1200px}.pdf-page,.prop-image{max-height:calc(100vh - 100px)}}
-@media(max-width:600px){.viewer-wrap{padding:5px}.prop-warning{font-size:12px;padding:8px}.pdf-pages{gap:6px}.pdf-page,.prop-image{max-height:calc(100vh - 100px)}}
+.pdf-page{display:block;width:auto;max-width:100%;height:auto;background:#fff;box-shadow:0 1px 6px #0002}
+.prop-image{display:block;width:auto;height:auto;max-width:100%;max-height:none;object-fit:contain;margin:0 auto;background:#fff;box-shadow:0 1px 5px #0002}
+@media(max-width:600px){.viewer-wrap{padding:5px}.prop-warning{font-size:12px;padding:8px}.pdf-pages{gap:6px}}
 </style>
 </head>
 <body>
@@ -50,19 +49,19 @@ html,body{margin:0;min-height:100%;width:100%}
        const page=await pdf.getPage(pageNo);
        const base=page.getViewport({scale:1});
        const width=Math.max(100,(pages.clientWidth||window.innerWidth)-10);
-       const warning=document.querySelector('.prop-warning');
-       const availableHeight=Math.max(200,window.innerHeight-(warning?warning.getBoundingClientRect().height:0)-35);
-       const scale=Math.min(width/base.width,availableHeight/base.height,3);
+       // Scale by available width only. Never shrink a page to fit the screen height.
+       const scale=Math.min(width/base.width,3);
        const viewport=page.getViewport({scale});
+       const outputScale=Math.max(1,window.devicePixelRatio||1);
        const canvas=document.createElement('canvas');
        canvas.className='pdf-page';
-       canvas.width=Math.ceil(viewport.width*devicePixelRatio);
-       canvas.height=Math.ceil(viewport.height*devicePixelRatio);
+       canvas.width=Math.ceil(viewport.width*outputScale);
+       canvas.height=Math.ceil(viewport.height*outputScale);
        canvas.style.width=viewport.width+'px';
        canvas.style.maxWidth='100%';
        canvas.style.height='auto';
        const context=canvas.getContext('2d');
-       context.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+       context.setTransform(outputScale,0,0,outputScale,0,0);
        pages.appendChild(canvas);
        await page.render({canvasContext:context,viewport}).promise;
        status.textContent='Rendered page '+pageNo+' of '+pdf.numPages+'.';
