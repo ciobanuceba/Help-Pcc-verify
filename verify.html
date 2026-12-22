@@ -6,35 +6,29 @@
 <title>StageDoc | Drama Prop Viewer</title>
 <link rel="stylesheet" href="style.css">
 <style>
-.viewer-wrap{max-width:1000px;margin:24px auto;padding:0 14px}
-.prop-warning{background:#fff0c9;border:2px solid #b7791f;color:#653d08;padding:14px;border-radius:8px;font-weight:800;text-align:center;margin-bottom:16px}
-.status{padding:20px;background:#fff;border-radius:8px;text-align:center;color:#24364b;margin:14px 0}
-.pdf-pages{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
-.pdf-page{display:block;max-width:100%;height:auto;background:#fff;box-shadow:0 1px 6px #0002}
-.prop-image{display:block;max-width:100%;max-height:82vh;height:auto;margin:0 auto;background:#fff;border-radius:5px;box-shadow:0 1px 5px #0002}
-.tiny-note{text-align:center;font-size:12px;color:#4b5563;margin:14px 0}
-.viewer-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0}
-@media(max-width:600px){.viewer-wrap{padding:0 8px}.prop-warning{font-size:13px}}
+html,body{margin:0;min-height:100%;width:100%}
+.viewer-wrap{width:100%;max-width:none;box-sizing:border-box;margin:0 auto;padding:8px}
+.prop-warning{background:#fff0c9;border:2px solid #b7791f;color:#653d08;padding:10px;border-radius:8px;font-weight:800;text-align:center;margin:0 auto 8px;box-sizing:border-box;max-width:100%}
+.status{padding:16px;background:#fff;border-radius:8px;text-align:center;color:#24364b;margin:8px 0}
+.pdf-pages{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin:0 auto}
+.pdf-page{display:block;width:auto;max-width:100%;height:auto;max-height:calc(100vh - 110px);object-fit:contain;background:#fff;box-shadow:0 1px 6px #0002}
+.prop-image{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 110px);object-fit:contain;margin:0 auto;background:#fff;box-shadow:0 1px 5px #0002}
+@media(min-width:900px){.viewer-wrap{padding:10px}.prop-warning{max-width:1200px}.pdf-page,.prop-image{max-height:calc(100vh - 100px)}}
+@media(max-width:600px){.viewer-wrap{padding:5px}.prop-warning{font-size:12px;padding:8px}.pdf-pages{gap:6px}.pdf-page,.prop-image{max-height:calc(100vh - 100px)}}
 </style>
 </head>
 <body>
-
 <main class="viewer-wrap">
 <div class="prop-warning">DRAMA PROP — NOT OFFICIAL — NOT A REAL GOVERNMENT RECORD<br>NOT VALID FOR IDENTITY, IMMIGRATION, EMPLOYMENT OR LEGAL USE</div>
-
 <div id="status" class="status">Loading the uploaded fictional document…</div>
 <div id="pdf-pages" class="pdf-pages"></div>
 <img id="prop-image" class="prop-image" alt="Uploaded fictional drama prop image" hidden>
-
-
 </main>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 (async function(){
  const params=new URLSearchParams(location.search);
  const record=params.get('record')==='apostille'?'apostille':'police';
- const title=record==='apostille'?'Apostille-style drama prop':'Police-clearance-style drama prop';
  const status=document.getElementById('status');
  const pages=document.getElementById('pdf-pages');
  const image=document.getElementById('prop-image');
@@ -55,9 +49,10 @@
      for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
        const page=await pdf.getPage(pageNo);
        const base=page.getViewport({scale:1});
-       const width=Math.min(pages.clientWidth||window.innerWidth-24,1000);
-       const availableHeight=Math.max(240,Math.min(window.innerHeight*0.72,window.innerHeight-230));
-       const scale=Math.min(width/base.width,availableHeight/base.height,2);
+       const width=Math.max(100,(pages.clientWidth||window.innerWidth)-10);
+       const warning=document.querySelector('.prop-warning');
+       const availableHeight=Math.max(200,window.innerHeight-(warning?warning.getBoundingClientRect().height:0)-35);
+       const scale=Math.min(width/base.width,availableHeight/base.height,3);
        const viewport=page.getViewport({scale});
        const canvas=document.createElement('canvas');
        canvas.className='pdf-page';
